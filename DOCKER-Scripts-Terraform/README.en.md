@@ -8,6 +8,21 @@
 >
 > **FR —** Dossier réservé : il ne contient encore aucun script. Dans le projet actuel, Docker et le conteneur Vaultwarden sont installés par le script `user_data` de l'instance EC2 dans [`main.tf`](../AWS-Scripts-Terraform/Scripts-Déploiement-Vaultwarden/main.tf), et non par une configuration Terraform séparée.
 
+| Item | Details |
+|---|---|
+| **Technologies** | Docker (`docker.io`), Caddy, Vaultwarden, installed by the `user_data` of `main.tf` |
+| **Contents** | `README.md` and `README.en.md` only |
+| **Status** | Reserved |
+| **Start here** | [`main.tf`](../AWS-Scripts-Terraform/Scripts-Déploiement-Vaultwarden/main.tf), `user_data_base64` block |
+
+> [!NOTE]
+> **Key points**
+>
+> - No script here: Docker and the Vaultwarden container are installed by the `user_data` of the EC2 instance.
+> - The `vaultwarden` container publishes port 8000 on `127.0.0.1` only: only Caddy, on the same machine, reaches it.
+> - Data persists in `/bw-data` on the host, mounted in the container on `/data/`.
+> - The image is set by the `vaultwarden_image` variable (pinned version, never `:latest`).
+
 ## Where the Docker deployment happens today
 
 The `user_data` script run at the first boot of the instance:
@@ -22,3 +37,38 @@ The `user_data` script run at the first boot of the instance:
 Port 8000 is only published on `127.0.0.1`: the container can only be reached by Caddy, on the same machine. `--restart unless-stopped` restarts the container after a reboot of the instance. The image is set by the `vaultwarden_image` variable (pinned version, never `:latest`).
 
 There is therefore **nothing to run in this folder**: a single `terraform apply` in `Scripts-Déploiement-Vaultwarden` creates the infrastructure and starts the container.
+
+## Docker services diagram
+
+Services started by the `user_data` of [`main.tf`](../AWS-Scripts-Terraform/Scripts-Déploiement-Vaultwarden/main.tf) on the EC2 instance:
+
+```mermaid
+flowchart LR
+    user["Bitwarden client or browser"]
+    subgraph ec2["EC2 instance Ubuntu 22.04"]
+        caddy["Caddy: port 80 redirected to HTTPS, 443 on var.domain_name"]
+        subgraph dockerd["Docker (docker.io)"]
+            vw["vaultwarden container: var.vaultwarden_image, ROCKET_PORT=8000, --restart unless-stopped"]
+        end
+        vol["/bw-data on the host"]
+    end
+
+    user -->|"HTTP 80, HTTPS 443"| caddy
+    caddy -->|"reverse_proxy localhost:8000 (published on 127.0.0.1)"| vw
+    vw -->|"-v /bw-data/:/data/"| vol
+
+    classDef ext fill:#070d1c,stroke:#2b9dff,color:#e6edf3
+    classDef net fill:#070d1c,stroke:#3fe0a0,color:#e6edf3
+    classDef app fill:#070d1c,stroke:#c792ea,color:#e6edf3
+    class user ext
+    class vol net
+    class caddy,vw app
+```
+
+## Folder structure
+
+```text
+DOCKER-Scripts-Terraform/
+├── README.md
+└── README.en.md
+```
