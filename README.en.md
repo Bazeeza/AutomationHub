@@ -34,6 +34,15 @@ Automated deployment of a **Vaultwarden** server on AWS with **Terraform** and *
 | **Status** | Completed (lab submitted); the code was hardened after submission and has not been redeployed yet (see the note in the guide, phase 3) |
 | **Start here** | [Vaultwarden guide](AWS-Scripts-Terraform/Scripts-Déploiement-Vaultwarden/README.en.md) |
 
+> [!NOTE]
+> **Key points**
+>
+> - A single `terraform apply` creates the AWS network, the EC2 instance and the Elastic IP, then the `user_data` installs Docker, Vaultwarden and Caddy.
+> - Only [`Scripts-Déploiement-Vaultwarden/`](AWS-Scripts-Terraform/Scripts-Déploiement-Vaultwarden/README.en.md) contains code; `Scripts-Déploiement-MMA/` and `DOCKER-Scripts-Terraform/` are reserved folders.
+> - Ports 80 and 443 are public; SSH (22) is limited to `allowed_ssh_cidr`, which rejects `0.0.0.0/0`.
+> - `domain_name` and `allowed_ssh_cidr` are required in `terraform.tfvars`, a file excluded from the repository.
+> - `terraform destroy` also deletes the vault: export it before the teardown.
+
 ---
 
 ## Architecture

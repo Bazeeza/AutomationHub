@@ -5,6 +5,24 @@
 
 > **EN —** Terraform configuration that builds a VPC, a public subnet, a security group, an Ubuntu EC2 instance and an Elastic IP on AWS, then installs Docker, Vaultwarden and Caddy (automatic HTTPS) through `user_data`. This file is the English translation of the step-by-step guide; the original is in French ([README.md](README.md)).
 
+| Item | Details |
+|---|---|
+| **Goal** | Deploy a Vaultwarden server on AWS with a single `terraform apply` |
+| **Technologies** | Terraform (>= 1.0), `hashicorp/aws` provider (~> 5.0), AWS (VPC, EC2, Elastic IP, security group), Ubuntu 22.04, Docker, Caddy, Vaultwarden |
+| **Level** | Intermediate |
+| **Contents** | `versions.tf`, `variables.tf`, `main.tf`, `outputs.tf`, `terraform.tfvars.example` and the step-by-step lab guide |
+| **Status** | Completed (lab submitted); the code was hardened after submission and has not been redeployed yet (see the note in phase 3) |
+| **Start here** | [`terraform.tfvars.example`](terraform.tfvars.example), then [Phase 2 - Initialization](#phase-2---initialization) |
+
+> [!NOTE]
+> **Key points**
+>
+> - `domain_name` and `allowed_ssh_cidr` are required; `allowed_ssh_cidr` rejects `0.0.0.0/0`.
+> - The `bitwarden-sg` security group opens TCP 80 and 443 to everyone, and TCP 22 to `allowed_ssh_cidr` only.
+> - The EC2 instance requires IMDSv2 and encrypts its root volume, which holds `/bw-data`.
+> - The `user_data` installs Docker, runs `vaultwarden/server:1.37.4` on `127.0.0.1:8000` and puts Caddy in front of it over HTTPS.
+> - `terraform output` shows `bitwarden_public_ip`, `bitwarden_url`, `instance_id` and `ssh_command`.
+
 ## Folder contents
 
 | File | Role |
@@ -23,6 +41,19 @@
 | `ssh_key_name` | No | `null` | Existing EC2 key pair; without it, no SSH connection |
 | `instance_type` | No | `t2.micro` | Size of the EC2 instance |
 | `vaultwarden_image` | No | `vaultwarden/server:1.37.4` | Docker image pinned to a precise version |
+
+### Folder structure
+
+```text
+Scripts-Déploiement-Vaultwarden/
+├── README.md
+├── README.en.md
+├── main.tf
+├── outputs.tf
+├── terraform.tfvars.example
+├── variables.tf
+└── versions.tf
+```
 
 The reasons for each security choice are explained in the [repository README](../../README.en.md#security).
 
