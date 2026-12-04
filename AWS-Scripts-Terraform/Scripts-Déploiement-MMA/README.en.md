@@ -8,6 +8,19 @@
 >
 > **FR —** Dossier réservé. Il ne contient encore aucun fichier Terraform : seul ce README est suivi par git.
 
+| Item | Details |
+|---|---|
+| **Contents** | `README.md` and `README.en.md` only |
+| **Status** | Reserved |
+| **Start here** | [`../Scripts-Déploiement-Vaultwarden/`](../Scripts-Déploiement-Vaultwarden/README.en.md), the working deployment of the repository |
+
+> [!NOTE]
+> **Key points**
+>
+> - No `.tf` file and no script: there is nothing to run in this folder.
+> - The working deployment of the repository is in `Scripts-Déploiement-Vaultwarden/`.
+> - Future files must follow the rules of the repository: no `terraform.tfvars` or `*.tfstate` published, and a documented `terraform.tfvars.example`.
+
 ## Current state
 
 | Item | State |
@@ -19,3 +32,11 @@
 The working deployment of the repository is in [`../Scripts-Déploiement-Vaultwarden/`](../Scripts-Déploiement-Vaultwarden/README.en.md).
 
 When files are added here, they must follow the same rules as the rest of the repository: no `terraform.tfvars` or `*.tfstate` published (see the [`.gitignore`](../../.gitignore)), and a documented `terraform.tfvars.example` file.
+
+## Folder structure
+
+```text
+Scripts-Déploiement-MMA/
+├── README.md
+└── README.en.md
+```
