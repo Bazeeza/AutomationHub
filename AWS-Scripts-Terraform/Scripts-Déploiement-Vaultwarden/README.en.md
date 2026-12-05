@@ -68,7 +68,7 @@ The reasons for each security choice are explained in the [repository README](..
 | **Referent** | Deployment guide for a **Vaultwarden** server (Bitwarden-compatible server written in Rust) hosted on **AWS** |
 | **Sender** | **bazeeza and two teammates** |
 | **Message** | Present and document a tutorial and the results of the deployment of the **Vaultwarden** server on AWS with the Terraform scripts. |
-| **Receiver** | M. Jérémy Massinon |
+| **Receiver** | Course instructor |
 | **Channel** | GitLab |
 | **Code** | French (original), English (this translation) |
 | **References** | [Vaultwarden](https://github.com/dani-garcia/vaultwarden) · [Terraform](https://developer.hashicorp.com/terraform/docs) · [AWS EC2 Docs](https://docs.aws.amazon.com/ec2/) · [AWS VPC Docs](https://docs.aws.amazon.com/vpc/) |

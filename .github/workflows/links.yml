@@ -24,3 +24,34 @@ jobs:
         with:
           args: --offline --no-progress "./**/*.md"
           fail: true
+
+  language-pairs:
+    # Every document has its twin in the other language (X.en.md for a French
+    # original, X.fr.md for an English one), both show the language buttons and
+    # link to each other, and every relative link, HTML href and src included,
+    # points to an existing file.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      # The checker lives in Technical-Runbooks; it is pinned to a commit so a
+      # change there cannot alter this check without a review here
+      - name: Get Test-ReadmePair.ps1
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          repository: Bazeeza/Technical-Runbooks
+          ref: 8998589a9f7e49c73fa21a25133d136e88c0e3c3
+          path: .readme-pair
+          persist-credentials: false
+          sparse-checkout: scripts/Test-ReadmePair.ps1
+          sparse-checkout-cone-mode: false
+
+      - name: Check language pairs and relative links
+        shell: pwsh
+        run: |
+          $problems = @(./.readme-pair/scripts/Test-ReadmePair.ps1 -Path . -RequireTwin -Exclude 'archive', '.git', 'node_modules', '.readme-pair' -Verbose)
+          $problems | Format-Table -AutoSize -Wrap File, Rule, Detail | Out-String -Width 200
+          if ($problems.Count -gt 0) {
+              Write-Error "$($problems.Count) problem(s) found by Test-ReadmePair.ps1"
+              exit 1
+          }
