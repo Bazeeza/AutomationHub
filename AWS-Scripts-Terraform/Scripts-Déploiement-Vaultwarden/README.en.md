@@ -384,3 +384,5 @@ terraform destroy
 ----
 ![Capture 55](https://i.postimg.cc/VktRVmzT/Screenshot-2025-11-18-at-8-14-23-PM.png)
 -----
+
+[← Previous: AWS-Scripts-Terraform](../README.en.md) · [Contents](../../README.en.md) · [Next: Scripts-Déploiement-MMA →](../Scripts-Déploiement-MMA/README.en.md)
