@@ -81,6 +81,7 @@ Le schéma détaillé (table de routage, ports, volume) est dans le [guide Vault
 AutomationHub/
 ├── .github/workflows/
 │   ├── links.yml                       # CI : liens relatifs des fichiers Markdown
+│   ├── personal-data.yml               # CI : aucun courriel personnel ni adresse de VPN maillé
 │   └── terraform.yml                   # CI : terraform fmt -check, init, validate
 ├── .gitignore                          # Exclut *.tfstate, *.tfvars, .terraform/
 ├── README.md                           # Version française (ce fichier)

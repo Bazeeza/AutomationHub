@@ -81,6 +81,7 @@ The detailed diagram (route table, ports, volume) is in the [Vaultwarden guide](
 AutomationHub/
 ├── .github/workflows/
 │   ├── links.yml                       # CI: relative links of the Markdown files
+│   ├── personal-data.yml               # CI: no personal e-mail address, no mesh VPN address
 │   └── terraform.yml                   # CI: terraform fmt -check, init, validate
 ├── .gitignore                          # Excludes *.tfstate, *.tfvars, .terraform/
 ├── README.md                           # French version
