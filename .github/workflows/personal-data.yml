@@ -1,0 +1,63 @@
+name: Personal data
+
+# Runs on every change, whatever the file type: a personal e-mail address or a
+# real mesh VPN address must never reach main. Only the file and the line of a
+# finding are printed, never the value: the log of a public repository is public.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+        with:
+          persist-credentials: false
+
+      # ALLOWED_MAIL: the public contact, GitHub no-reply addresses and the
+      # documentation domains used in the examples (example.*, *.example, contoso).
+      # PRIVATE_PATTERNS: optional repository secret, one extended regex per line
+      # (names, real hostnames), so the list of what to hide is never published.
+      - name: Look for e-mail addresses, mesh VPN addresses and private patterns
+        env:
+          ALLOWED_MAIL: '^info@bazeeza\.ca$|@users\.noreply\.github\.com$|@([A-Za-z0-9-]+\.)*(example|contoso)\.|\.example$'
+          PRIVATE_PATTERNS: ${{ secrets.PRIVATE_PATTERNS }}
+        run: |
+          found=0
+          flag() {
+            # $1 = rule, $2 = grep hit (file:line:value): print file and line only
+            local file="${2%%:*}" rest="${2#*:}"
+            echo "::error file=${file},line=${rest%%:*}::${1}"
+            found=1
+          }
+          mapfile -d '' files < <(git ls-files -z)
+
+          while IFS= read -r hit; do
+            if ! printf '%s' "${hit##*:}" | grep -qE "$ALLOWED_MAIL"; then
+              flag "e-mail address outside the allowed domains" "$hit"
+            fi
+          done < <(grep -nHoIE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "${files[@]}" || true)
+
+          while IFS= read -r hit; do
+            flag "mesh VPN address (100.64/10)" "$hit"
+          done < <(grep -nHoIE '\b100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]{1,3}\.[0-9]{1,3}\b' "${files[@]}" || true)
+
+          count=0
+          while IFS= read -r pattern; do
+            pattern="${pattern%$'\r'}"
+            [ -z "$pattern" ] && continue
+            count=$((count + 1))
+            while IFS= read -r hit; do
+              flag "private pattern #$count" "$hit"
+            done < <(grep -nHoIiE -- "$pattern" "${files[@]}" || true)
+          done <<< "${PRIVATE_PATTERNS:-}"
+
+          echo "Scanned ${#files[@]} tracked files, $count private pattern(s)."
+          if [ "$found" -ne 0 ]; then exit 1; fi
+          echo "No personal e-mail address, no mesh VPN address, no private pattern found."
