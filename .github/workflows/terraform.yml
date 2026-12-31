@@ -31,3 +31,7 @@ jobs:
 
       - name: Validate configuration
         run: terraform validate -no-color
+
+      # The AWS provider is simulated in tests/: still no AWS credentials needed
+      - name: Run the module tests
+        run: terraform test -no-color
