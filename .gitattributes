@@ -1,0 +1,10 @@
+# Line endings
+#
+# main.tf holds the user_data script run by Ubuntu. With a Windows checkout in CRLF,
+# the first line would become "#!/bin/bash\r" and the instance could not run it.
+# These files therefore keep LF on every system, whatever core.autocrlf says.
+*.tf        text eol=lf
+*.tftest.hcl text eol=lf
+*.tfvars.example text eol=lf
+*.sh        text eol=lf
+*.yml       text eol=lf
