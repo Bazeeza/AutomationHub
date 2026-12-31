@@ -35,3 +35,25 @@ jobs:
       # The AWS provider is simulated in tests/: still no AWS credentials needed
       - name: Run the module tests
         run: terraform test -no-color
+
+  boot-script:
+    # terraform validate sees the user_data script and the Caddyfile as plain text:
+    # a typing error there would only show up on the instance, after an apply.
+    name: boot script and Caddyfile
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+
+      - name: Extract the boot script and the Caddyfile
+        shell: pwsh
+        run: ./AWS-Scripts-Terraform/Scripts-Déploiement-Vaultwarden/tests/Export-BootScript.ps1 -OutputPath ./boot-check
+
+      - name: Check the Bash syntax
+        run: bash -n boot-check/user-data.sh
+
+      - name: Run ShellCheck
+        run: shellcheck --severity=warning boot-check/user-data.sh
+
+      # caddy:2 follows the stable version, like the package installed on the instance
+      - name: Validate the Caddyfile
+        run: docker run --rm -v "$PWD/boot-check:/check:ro" caddy:2 caddy validate --config /check/Caddyfile --adapter caddyfile
