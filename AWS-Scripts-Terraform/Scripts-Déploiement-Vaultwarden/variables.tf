@@ -11,6 +11,13 @@ variable "aws_region" {
 variable "domain_name" {
   description = "Nom de domaine complet qui pointe vers l'Elastic IP (ex: vault.exemple.duckdns.org)"
   type        = string
+
+  # La valeur est écrite dans le Caddyfile et dans le script d'installation : seul un nom
+  # d'hôte simple est accepté, sans https://, sans port, sans / et sans espace.
+  validation {
+    condition     = can(regex("^([a-z0-9]([a-z0-9-]*[a-z0-9])?\\.)+[a-z][a-z0-9-]*[a-z0-9]$", var.domain_name))
+    error_message = "domain_name doit être un nom de domaine complet en minuscules, sans https:// ni barre oblique (ex: vault.exemple.duckdns.org)."
+  }
 }
 
 variable "instance_type" {
