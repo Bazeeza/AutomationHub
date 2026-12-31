@@ -216,7 +216,11 @@ resource "aws_instance" "bitwarden_server" {
         redir https://{host}{uri}
     }
     ${var.domain_name} {
-        reverse_proxy localhost:8000
+        # X-Real-IP : sans cet en-tête, Vaultwarden voit la même adresse (celle du pont Docker)
+        # pour tout le monde, dans son journal comme dans sa limite de tentatives de connexion
+        reverse_proxy localhost:8000 {
+            header_up X-Real-IP {remote_host}
+        }
         tls {
             on_demand
         }
