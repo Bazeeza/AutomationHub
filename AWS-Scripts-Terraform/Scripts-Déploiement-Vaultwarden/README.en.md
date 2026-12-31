@@ -276,6 +276,9 @@ cp terraform.tfvars.example terraform.tfvars
 nano terraform.tfvars
 ```
 
+> [!TIP]
+> Choose `ssh_key_name` **before** the first `apply`. AWS installs the key when the instance is created: adding it later replaces the server, and so deletes the vault. Without a key, the backup and the update described in [Operating the Vaultwarden server](OPERATIONS.en.md) are not possible.
+
 **Initialize Terraform**: this command downloads the plugins (the AWS provider and everything else needed) and prepares the folder.
 ```
 terraform init
@@ -407,5 +410,8 @@ terraform destroy
 ----
 ![Capture 55](https://i.postimg.cc/VktRVmzT/Screenshot-2025-11-18-at-8-14-23-PM.png)
 -----
+
+> [!IMPORTANT]
+> Once your accounts exist, [close registration](OPERATIONS.en.md#update-vaultwarden-or-close-registration): by default, anyone who reaches the page can register. What comes next (backup, restore, update, troubleshooting) is in [Operating the Vaultwarden server](OPERATIONS.en.md).
 
 [← Previous: AWS-Scripts-Terraform](../README.en.md) · [Contents](../../README.en.md) · [Next: Scripts-Déploiement-MMA →](../Scripts-Déploiement-MMA/README.en.md)

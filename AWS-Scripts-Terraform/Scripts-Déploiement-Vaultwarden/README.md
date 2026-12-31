@@ -272,6 +272,9 @@ cp terraform.tfvars.example terraform.tfvars
 nano terraform.tfvars
 ```
 
+> [!TIP]
+> Choisissez `ssh_key_name` **avant** le premier `apply`. AWS installe la clé à la création de l'instance : l'ajouter plus tard fait remplacer le serveur, donc supprimer le coffre. Sans clé, la sauvegarde et la mise à jour décrites dans [Exploiter le serveur Vaultwarden](OPERATIONS.md) sont impossibles.
+
 **Initialiser Terraform** : Cette commande télécharge les plugins soit chez AWS ou bien tout ce qui est nécessaire et prépare le dossier.
 ```
 terraform init
@@ -403,5 +406,8 @@ terraform destroy
 ----
 ![Capture 55](https://i.postimg.cc/VktRVmzT/Screenshot-2025-11-18-at-8-14-23-PM.png)  
 -----
+
+> [!IMPORTANT]
+> Une fois vos comptes créés, [fermez les inscriptions](OPERATIONS.md#mettre-à-jour-vaultwarden-ou-fermer-les-inscriptions) : par défaut, toute personne qui atteint la page peut s'inscrire. La suite (sauvegarde, restauration, mise à jour, dépannage) est dans [Exploiter le serveur Vaultwarden](OPERATIONS.md).
 
 [← Précédent : AWS-Scripts-Terraform](../README.md) · [Sommaire](../../README.md) · [Suivant : Scripts-Déploiement-MMA →](../Scripts-Déploiement-MMA/README.md)
