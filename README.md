@@ -208,6 +208,10 @@ Choix de sécurité appliqués dans [`main.tf`](AWS-Scripts-Terraform/Scripts-D�
 | **Volume chiffré** | `root_block_device { encrypted = true }` | Le disque contient `/bw-data`, la base du coffre de mots de passe. Il est chiffré au repos avec la clé gérée par AWS (`aws/ebs`), ainsi que ses instantanés. |
 | **Conteneur en local seulement** | `-p 127.0.0.1:8000:8000` | Vaultwarden n'écoute que sur la boucle locale : seul Caddy, sur la même instance, peut le joindre. Docker écrit ses propres règles iptables et contourne UFW, d'où l'importance de ne pas publier le port sur toutes les interfaces. |
 | **Image épinglée** | `vaultwarden_image = "vaultwarden/server:1.38.0"` | Avec `:latest`, deux déploiements du même code peuvent installer des versions différentes. Une version fixe rend le déploiement reproductible ; la mise à jour devient un changement volontaire et traçable. |
+| **AMI figée** | `ignore_changes = [ami]` | La configuration cherche l'image Ubuntu la plus récente. Sans cette ligne, chaque nouvelle image de Canonical ferait remplacer l'instance au prochain `apply`, avec le volume qui contient le coffre. |
+| **Adresse réelle du client** | `header_up X-Real-IP {remote_host}` | Vaultwarden limite les tentatives de connexion par adresse IP. Derrière Caddy, il verrait la même adresse pour tout le monde : un attaquant pourrait bloquer tous les utilisateurs, et le journal ne servirait à rien. |
+| **Valeurs vérifiées** | Blocs `validation` de `variables.tf` | Une plage SSH trop large, un domaine mal écrit ou une image `latest` sont refusés avant toute création de ressource. |
+| **Inscriptions** | `signups_allowed` | Ouvertes par défaut pour créer le premier compte. À fermer ensuite : voir [Exploiter le serveur](AWS-Scripts-Terraform/Scripts-Déploiement-Vaultwarden/OPERATIONS.md#mettre-à-jour-vaultwarden-ou-fermer-les-inscriptions). |
 | **Clé SSH optionnelle** | `key_name = var.ssh_key_name` | Par défaut (`null`), aucune clé n'est installée et aucune connexion SSH n'est possible : la surface d'attaque est minimale tant qu'on n'a pas besoin d'administrer l'instance. |
 
 > [!NOTE]
