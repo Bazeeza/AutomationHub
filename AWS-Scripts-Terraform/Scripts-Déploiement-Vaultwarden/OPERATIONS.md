@@ -117,6 +117,47 @@ sudo docker run -d \
 
 Pour revenir en arrière après une mise à jour ratée, ne relancez pas seulement l'ancienne image : la base a pu être modifiée par la nouvelle version. [Restaurez](#restaurer) la sauvegarde faite à l'étape 1, mais **sans** la dernière commande `docker start`, qui relancerait la nouvelle version sur l'ancienne base. À la place, recréez le conteneur avec l'ancienne image.
 
+## Dépannage
+
+Suivez le chemin d'une requête, de l'extérieur vers l'intérieur : DNS, groupe de sécurité, Caddy, conteneur.
+
+```mermaid
+flowchart LR
+    dns["DNS : domain_name donne l'Elastic IP ?"] --> net["Ports 80 et 443 joignables ?"]
+    net --> boot["Script d'installation terminé ?"]
+    boot --> caddy["Caddy actif, certificat obtenu ?"]
+    caddy --> vw["Conteneur vaultwarden healthy ?"]
+
+    classDef ext fill:#070d1c,stroke:#2b9dff,color:#e6edf3
+    classDef sec fill:#070d1c,stroke:#ffb454,color:#e6edf3
+    classDef app fill:#070d1c,stroke:#c792ea,color:#e6edf3
+    class dns ext
+    class net,boot sec
+    class caddy,vw app
+```
+
+| Symptôme | Vérifier | Cause probable et solution |
+|---|---|---|
+| Le nom ne répond pas | `nslookup <domain_name>` | L'enregistrement DNS ne pointe pas vers `bitwarden_public_ip` : corrigez-le chez le fournisseur DNS |
+| Rien ne répond juste après `apply` | `cloud-init status --long` | L'installation continue après la fin de `terraform apply` : attendez `status: done` |
+| L'installation a échoué | `sudo tail -n 50 /var/log/cloud-init-output.log` | Le script s'arrête à la première erreur (`set -e`) ; `/var/log/vaultwarden.log` existe seulement s'il est allé jusqu'au bout |
+| Erreur de certificat | `sudo journalctl -u caddy --no-pager -n 50` | Caddy demande le certificat à la première visite (`on_demand`) : le DNS doit déjà être bon et les ports 80 et 443 ouverts |
+| Erreur 502 | `sudo docker ps -a`, puis `sudo docker logs --tail 50 vaultwarden` | Caddy fonctionne, mais pas le conteneur |
+| Caddy ou conteneur ? | `curl -i http://127.0.0.1:8000/alive` sur le serveur | Une réponse 200 met Vaultwarden hors de cause : cherchez du côté de Caddy ou du DNS |
+| SSH ne répond plus | Votre adresse publique actuelle | Elle a changé : mettez à jour `allowed_ssh_cidr`, puis `terraform apply` (seule la règle SSH change) |
+
+Sans clé SSH, le début de l'installation se lit quand même depuis votre poste. AWS met cette sortie à jour avec un certain délai :
+
+```bash
+aws ec2 get-console-output --region <region> --instance-id "$(terraform output -raw instance_id)" --output text
+```
+
+Si l'installation a échoué sur un serveur **neuf et vide**, le plus simple est de le recréer. Cette commande supprime le volume :
+
+```bash
+terraform apply -replace=aws_instance.bitwarden_server
+```
+
 ## Références
 
 - [Mettre à jour l'image (wiki)](https://github.com/dani-garcia/vaultwarden/wiki/Updating-the-vaultwarden-image)
