@@ -31,12 +31,14 @@ The `user_data` script run at the first boot of the instance:
 |---|---|
 | Install Docker | `apt install -y docker.io` then `systemctl enable --now docker` |
 | Create the persistent folder | `mkdir -p /bw-data` |
-| Start Vaultwarden | `docker run -d --name vaultwarden --restart unless-stopped -v /bw-data/:/data/ -e ROCKET_PORT=8000 -p 127.0.0.1:8000:8000 ${var.vaultwarden_image}` |
+| Start Vaultwarden | `docker run -d --name vaultwarden --restart unless-stopped -v /bw-data/:/data/ -e ROCKET_PORT=8000 -e DOMAIN=https://${var.domain_name} -e SIGNUPS_ALLOWED=${var.signups_allowed} -p 127.0.0.1:8000:8000 ${var.vaultwarden_image}` |
 | Publish over HTTPS | Caddy, `reverse_proxy localhost:8000` on `var.domain_name` |
 
 Port 8000 is only published on `127.0.0.1`: the container can only be reached by Caddy, on the same machine. `--restart unless-stopped` restarts the container after a reboot of the instance. The image is set by the `vaultwarden_image` variable (pinned version, never `:latest`).
 
 There is therefore **nothing to run in this folder**: a single `terraform apply` in `Scripts-Déploiement-Vaultwarden` creates the infrastructure and starts the container.
+
+To change the container version on a server that already exists, another `apply` is not enough: follow [Operating the Vaultwarden server](../AWS-Scripts-Terraform/Scripts-Déploiement-Vaultwarden/OPERATIONS.en.md#update-vaultwarden-or-close-registration).
 
 ## Docker services diagram
 
