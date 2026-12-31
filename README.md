@@ -82,7 +82,8 @@ AutomationHub/
 ├── .github/workflows/
 │   ├── links.yml                       # CI : liens relatifs des fichiers Markdown
 │   ├── personal-data.yml               # CI : aucun courriel personnel ni adresse de VPN maillé
-│   └── terraform.yml                   # CI : terraform fmt -check, init, validate
+│   └── terraform.yml                   # CI : fmt, validate, test, script d'installation, Caddyfile
+├── .gitattributes                      # Fins de ligne LF pour les fichiers lus par Linux
 ├── .gitignore                          # Exclut *.tfstate, *.tfvars, .terraform/
 ├── README.md                           # Version française (ce fichier)
 ├── README.en.md                        # Version anglaise
@@ -95,6 +96,9 @@ AutomationHub/
 │   └── Scripts-Déploiement-Vaultwarden/
 │       ├── README.md                   # Guide pas à pas du TP (français)
 │       ├── README.en.md                # Guide pas à pas du TP (anglais)
+│       ├── OPERATIONS.md               # Sauvegarde, mise à jour, dépannage (français)
+│       ├── OPERATIONS.en.md            # Sauvegarde, mise à jour, dépannage (anglais)
+│       ├── tests/                      # Tests Terraform et extraction du script d'installation
 │       ├── main.tf                     # VPC, sous-réseau, SG, EC2 + user_data, Elastic IP
 │       ├── outputs.tf                  # IP publique, URL, ID d'instance, commande SSH
 │       ├── terraform.tfvars.example    # Valeurs d'exemple à copier
