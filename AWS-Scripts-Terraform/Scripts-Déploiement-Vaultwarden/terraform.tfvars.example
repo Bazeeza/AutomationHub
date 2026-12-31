@@ -18,6 +18,11 @@ instance_type = "t2.micro"
 # Optional - default: "vaultwarden/server:1.37.4"
 vaultwarden_image = "vaultwarden/server:1.37.4"
 
+# Open registration: true lets anyone who reaches the page create an account.
+# Needed for the first account; close it afterwards (see OPERATIONS.en.md).
+# Optional - default: true
+signups_allowed = true
+
 # Fully qualified domain name served by Caddy (automatic HTTPS certificate).
 # Create the DNS record (for example on DuckDNS) and point it to the Elastic IP
 # shown in the bitwarden_public_ip output after `terraform apply`.

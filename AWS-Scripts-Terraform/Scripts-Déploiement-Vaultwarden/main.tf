@@ -202,6 +202,7 @@ resource "aws_instance" "bitwarden_server" {
       -v /bw-data/:/data/ \
       -e ROCKET_PORT=8000 \
       -e DOMAIN=https://${var.domain_name} \
+      -e SIGNUPS_ALLOWED=${var.signups_allowed} \
       -p 127.0.0.1:8000:8000 \
       ${var.vaultwarden_image}
     # Caddy pour HTTPS auto

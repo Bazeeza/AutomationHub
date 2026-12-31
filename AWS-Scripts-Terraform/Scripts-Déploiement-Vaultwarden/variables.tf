@@ -43,6 +43,12 @@ variable "vaultwarden_image" {
   }
 }
 
+variable "signups_allowed" {
+  description = "Inscriptions ouvertes à toute personne qui atteint la page (true = comportement par défaut de Vaultwarden, nécessaire pour créer le premier compte ; à fermer ensuite, voir OPERATIONS.md)"
+  type        = bool
+  default     = true
+}
+
 variable "ssh_key_name" {
   description = "Nom d'une paire de clés EC2 existante dans la région (null = aucune clé, donc aucune connexion SSH possible)"
   type        = string
