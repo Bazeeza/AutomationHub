@@ -36,7 +36,14 @@ variable "allowed_ssh_cidr" {
   type        = string
 
   validation {
-    condition     = can(cidrhost(var.allowed_ssh_cidr, 0)) && var.allowed_ssh_cidr != "0.0.0.0/0"
-    error_message = "allowed_ssh_cidr doit être une plage CIDR IPv4 valide (ex: 203.0.113.10/32) et ne peut pas être 0.0.0.0/0."
+    # cidrnetmask refuse l'IPv6. Le préfixe minimal de 16 refuse 0.0.0.0/0, mais aussi 0.0.0.0/1,
+    # qui ouvrirait le port 22 à la moitié d'Internet.
+    condition     = can(cidrnetmask(var.allowed_ssh_cidr)) && try(tonumber(split("/", var.allowed_ssh_cidr)[1]) >= 16, false)
+    error_message = "allowed_ssh_cidr doit être une plage CIDR IPv4 valide, de /16 à /32 (ex: 203.0.113.10/32) : 0.0.0.0/0 et les plages très larges sont refusées."
+  }
+
+  validation {
+    condition     = try(cidrhost(var.allowed_ssh_cidr, 0) == split("/", var.allowed_ssh_cidr)[0], false)
+    error_message = "allowed_ssh_cidr doit commencer par l'adresse du réseau : 203.0.113.0/24 et non 203.0.113.10/24. Pour une seule machine, utilisez /32."
   }
 }
