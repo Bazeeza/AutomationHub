@@ -83,8 +83,44 @@ L'ancien fichier `db.sqlite3-wal` doit être supprimé : il appartient à l'anci
 
 Contrôle : ouvrez le coffre avec un compte existant et vérifiez un élément récent. **Une sauvegarde jamais restaurée n'est pas une sauvegarde vérifiée.**
 
+## Mettre à jour Vaultwarden ou fermer les inscriptions
+
+Les deux opérations sont les mêmes : on recrée le conteneur avec d'autres options. Les données restent dans `/bw-data`.
+
+1. Lisez les [notes de version](https://github.com/dani-garcia/vaultwarden/releases) et faites une [sauvegarde](#sauvegarder).
+2. Sur le serveur, adaptez les trois valeurs, puis recréez le conteneur :
+
+```bash
+IMAGE=vaultwarden/server:1.38.0
+DOMAIN=vault.example.duckdns.org
+SIGNUPS=false
+
+sudo docker pull "$IMAGE"
+sudo docker stop vaultwarden
+sudo docker rm vaultwarden
+sudo docker run -d \
+  --name vaultwarden \
+  --restart unless-stopped \
+  -v /bw-data/:/data/ \
+  -e ROCKET_PORT=8000 \
+  -e DOMAIN="https://$DOMAIN" \
+  -e SIGNUPS_ALLOWED="$SIGNUPS" \
+  -p 127.0.0.1:8000:8000 \
+  "$IMAGE"
+```
+
+3. Contrôlez : `sudo docker ps` doit afficher `healthy` après une minute environ, et le coffre doit s'ouvrir.
+4. Reportez les mêmes valeurs dans `terraform.tfvars` (`vaultwarden_image`, `signups_allowed`). Sinon, un serveur recréé plus tard reviendrait à l'ancienne version ou rouvrirait les inscriptions. Le prochain `apply` redémarrera l'instance une fois.
+
+> [!IMPORTANT]
+> Fermez les inscriptions dès que vos comptes sont créés. Avec `SIGNUPS_ALLOWED=true`, toute personne qui trouve l'adresse peut créer un compte sur votre serveur. Un propriétaire ou un administrateur d'organisation peut encore inviter des utilisateurs.
+
+Pour revenir en arrière après une mise à jour ratée, ne relancez pas seulement l'ancienne image : la base a pu être modifiée par la nouvelle version. [Restaurez](#restaurer) la sauvegarde faite à l'étape 1, mais **sans** la dernière commande `docker start`, qui relancerait la nouvelle version sur l'ancienne base. À la place, recréez le conteneur avec l'ancienne image.
+
 ## Références
 
+- [Mettre à jour l'image (wiki)](https://github.com/dani-garcia/vaultwarden/wiki/Updating-the-vaultwarden-image)
+- [Désactiver les inscriptions (wiki)](https://github.com/dani-garcia/vaultwarden/wiki/Disable-registration-of-new-users)
 - [Sauvegarder Vaultwarden (wiki)](https://github.com/dani-garcia/vaultwarden/wiki/Backing-up-your-vault)
 - [Données utilisateur EC2 : exécution au premier démarrage (AWS)](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html)
 - [`aws_instance` (registre Terraform)](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/instance)

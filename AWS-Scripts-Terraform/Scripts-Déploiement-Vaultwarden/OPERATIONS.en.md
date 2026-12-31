@@ -83,8 +83,44 @@ The old `db.sqlite3-wal` file must be deleted: it belongs to the old database an
 
 Check: open the vault with an existing account and look for a recent item. **A backup that was never restored is not a verified backup.**
 
+## Update Vaultwarden or close registration
+
+Both operations are the same: the container is recreated with other options. The data stays in `/bw-data`.
+
+1. Read the [release notes](https://github.com/dani-garcia/vaultwarden/releases) and make a [backup](#back-up).
+2. On the server, adapt the three values, then recreate the container:
+
+```bash
+IMAGE=vaultwarden/server:1.38.0
+DOMAIN=vault.example.duckdns.org
+SIGNUPS=false
+
+sudo docker pull "$IMAGE"
+sudo docker stop vaultwarden
+sudo docker rm vaultwarden
+sudo docker run -d \
+  --name vaultwarden \
+  --restart unless-stopped \
+  -v /bw-data/:/data/ \
+  -e ROCKET_PORT=8000 \
+  -e DOMAIN="https://$DOMAIN" \
+  -e SIGNUPS_ALLOWED="$SIGNUPS" \
+  -p 127.0.0.1:8000:8000 \
+  "$IMAGE"
+```
+
+3. Check: `sudo docker ps` must show `healthy` after about one minute, and the vault must open.
+4. Copy the same values to `terraform.tfvars` (`vaultwarden_image`, `signups_allowed`). Otherwise, a server recreated later would go back to the old version or reopen registration. The next `apply` will restart the instance once.
+
+> [!IMPORTANT]
+> Close registration as soon as your accounts exist. With `SIGNUPS_ALLOWED=true`, anyone who finds the address can create an account on your server. An organization owner or administrator can still invite users.
+
+To go back after a failed update, do not simply start the old image again: the new version may have changed the database. [Restore](#restore) the backup made in step 1, but **without** the final `docker start` command, which would run the new version on the old database. Recreate the container with the old image instead.
+
 ## References
 
+- [Updating the image (wiki)](https://github.com/dani-garcia/vaultwarden/wiki/Updating-the-vaultwarden-image)
+- [Disabling registration (wiki)](https://github.com/dani-garcia/vaultwarden/wiki/Disable-registration-of-new-users)
 - [Backing up Vaultwarden (wiki)](https://github.com/dani-garcia/vaultwarden/wiki/Backing-up-your-vault)
 - [EC2 user data: run at first boot (AWS)](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html)
 - [`aws_instance` (Terraform registry)](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/instance)
