@@ -15,8 +15,8 @@ instance_type = "t2.micro"
 
 # Vaultwarden Docker image, pinned to a release tag instead of :latest.
 # Check https://github.com/dani-garcia/vaultwarden/releases before upgrading.
-# Optional - default: "vaultwarden/server:1.37.4"
-vaultwarden_image = "vaultwarden/server:1.37.4"
+# Optional - default: "vaultwarden/server:1.38.0"
+vaultwarden_image = "vaultwarden/server:1.38.0"
 
 # Open registration: true lets anyone who reaches the page create an account.
 # Needed for the first account; close it afterwards (see OPERATIONS.en.md).

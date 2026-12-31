@@ -20,7 +20,7 @@
 > - `domain_name` et `allowed_ssh_cidr` sont obligatoires ; `allowed_ssh_cidr` refuse `0.0.0.0/0`.
 > - Le groupe de sécurité `bitwarden-sg` ouvre TCP 80 et 443 à tous, et TCP 22 à `allowed_ssh_cidr` seulement.
 > - L'instance EC2 exige IMDSv2 et chiffre son volume racine, qui contient `/bw-data`.
-> - Le `user_data` installe Docker, lance `vaultwarden/server:1.37.4` sur `127.0.0.1:8000` et place Caddy devant en HTTPS.
+> - Le `user_data` installe Docker, lance `vaultwarden/server:1.38.0` sur `127.0.0.1:8000` et place Caddy devant en HTTPS.
 > - `terraform output` affiche `bitwarden_public_ip`, `bitwarden_url`, `instance_id` et `ssh_command`.
 
 ## Contenu du dossier
@@ -40,7 +40,7 @@
 | `allowed_ssh_cidr` | **Oui** | — | Seule plage autorisée sur le port 22 (votre adresse en `/32`) ; `0.0.0.0/0` est refusé |
 | `ssh_key_name` | Non | `null` | Paire de clés EC2 existante ; sans elle, aucune connexion SSH |
 | `instance_type` | Non | `t2.micro` | Taille de l'instance EC2 |
-| `vaultwarden_image` | Non | `vaultwarden/server:1.37.4` | Image Docker épinglée à une version précise |
+| `vaultwarden_image` | Non | `vaultwarden/server:1.38.0` | Image Docker épinglée à une version précise |
 
 ### Structure du dossier
 

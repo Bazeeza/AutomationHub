@@ -211,7 +211,7 @@ Security choices applied in [`main.tf`](AWS-Scripts-Terraform/Scripts-Déploieme
 | **Hop limit = 1** | `http_put_response_hop_limit = 1` | The IMDSv2 token does not cross the Docker network bridge: the Vaultwarden container, which does not need it, cannot query the metadata. |
 | **Encrypted volume** | `root_block_device { encrypted = true }` | The disk holds `/bw-data`, the database of the password vault. It is encrypted at rest with the AWS managed key (`aws/ebs`), and so are its snapshots. |
 | **Container on localhost only** | `-p 127.0.0.1:8000:8000` | Vaultwarden only listens on the loopback: only Caddy, on the same instance, can reach it. Docker writes its own iptables rules and bypasses UFW, which is why the port must not be published on every interface. |
-| **Pinned image** | `vaultwarden_image = "vaultwarden/server:1.37.4"` | With `:latest`, two deployments of the same code can install different versions. A fixed version makes the deployment reproducible; an update becomes a deliberate, traceable change. |
+| **Pinned image** | `vaultwarden_image = "vaultwarden/server:1.38.0"` | With `:latest`, two deployments of the same code can install different versions. A fixed version makes the deployment reproducible; an update becomes a deliberate, traceable change. |
 | **Optional SSH key** | `key_name = var.ssh_key_name` | By default (`null`), no key is installed and no SSH connection is possible: the attack surface stays minimal until the instance needs administration. |
 
 > [!NOTE]

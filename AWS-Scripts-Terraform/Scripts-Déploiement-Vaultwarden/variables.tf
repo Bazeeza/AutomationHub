@@ -29,12 +29,12 @@ variable "instance_type" {
 variable "vaultwarden_image" {
   description = "Image Docker de Vaultwarden, épinglée à une version précise (jamais :latest) pour des déploiements reproductibles"
   type        = string
-  default     = "vaultwarden/server:1.37.4"
+  default     = "vaultwarden/server:1.38.0"
 
   # Une image sans étiquette équivaut à :latest pour Docker.
   validation {
     condition     = can(regex("^[a-z0-9][a-z0-9.:/_-]*:[A-Za-z0-9_][A-Za-z0-9_.-]*(@sha256:[0-9a-f]{64})?$", var.vaultwarden_image))
-    error_message = "vaultwarden_image doit contenir une étiquette de version (ex: vaultwarden/server:1.37.4)."
+    error_message = "vaultwarden_image doit contenir une étiquette de version (ex: vaultwarden/server:1.38.0)."
   }
 
   validation {
