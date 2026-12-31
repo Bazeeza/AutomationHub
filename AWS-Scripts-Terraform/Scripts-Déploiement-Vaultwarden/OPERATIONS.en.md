@@ -1,0 +1,93 @@
+# Operating the Vaultwarden server
+
+[![Français](https://img.shields.io/badge/Langue-Français-3fe0a0?style=for-the-badge)](OPERATIONS.md)
+[![English](https://img.shields.io/badge/Language-English-2b9dff?style=for-the-badge)](OPERATIONS.en.md)
+
+The [deployment guide](README.en.md) stops when the server works. This page covers what comes next: what a later `apply` changes, backup and restore.
+
+| Item | Details |
+|---|---|
+| **Goal** | Keep the server up to date and never lose the vault |
+| **Technologies** | Terraform, AWS EC2, Docker, Caddy, SQLite |
+| **Level** | Intermediate |
+| **Prerequisites** | A completed deployment, with `ssh_key_name` set |
+| **Start here** | [What a later apply changes](#what-a-later-apply-changes) |
+
+> [!NOTE]
+> These procedures come from the official documentation and the Vaultwarden source code (see [References](#references)). They were not tried during the lab: make a first attempt on a server without real data.
+
+## What a later apply changes
+
+The `user_data` script runs **only once**, at the first boot of the instance. Changing a variable used in this script therefore reinstalls nothing.
+
+| Value changed in `terraform.tfvars` | Effect of `terraform apply` | Effect on Vaultwarden |
+|---|---|---|
+| `allowed_ssh_cidr` | Replaces the SSH rule of the security group | None |
+| `instance_type` | Stops then starts the instance | Short outage |
+| `vaultwarden_image`, `signups_allowed`, `domain_name` | Stops then starts the instance | Short outage, **but the old value stays active** |
+| `ssh_key_name`, `aws_region` | **Replaces the instance** | **Vault lost** without a backup |
+
+A new Ubuntu image does not replace the instance: `main.tf` ignores this change (`ignore_changes = [ami]`). Ubuntu updates are therefore done on the server, with `apt`.
+
+> [!WARNING]
+> Always read the plan before answering `yes`. If `aws_instance.bitwarden_server` is marked `must be replaced`, the volume and the vault will be deleted: back up first.
+
+## Back up
+
+On the server, connected with the command shown by `terraform output ssh_command`:
+
+```bash
+# 1. Consistent copy of the database, even while it is in use
+sudo docker exec vaultwarden /vaultwarden backup
+
+# 2. Archive: the database copy, the attachments and the keys, without the live database
+sudo tar -czf ~/vault-backup.tar.gz --exclude='./db.sqlite3*' --exclude='./icon_cache' -C /bw-data .
+sudo chown ubuntu: ~/vault-backup.tar.gz
+chmod 600 ~/vault-backup.tar.gz
+
+# 3. Check that the archive holds a db_<date>_<time>.sqlite3 file
+tar -tzf ~/vault-backup.tar.gz
+```
+
+Then, on your workstation, copy the archive off the server:
+
+```bash
+scp -i <key-name>.pem ubuntu@<elastic-ip>:vault-backup.tar.gz .
+```
+
+Why not copy `db.sqlite3` directly? Recent writes may still be in `db.sqlite3-wal`: a copy of the main file alone would be incomplete. The `backup` command creates a complete file in `/bw-data`.
+
+> [!IMPORTANT]
+> The archive contains `rsa_key.pem`, the key that signs the sessions. Keep it in an encrypted location, never in a git repository. A backup left only on the server disappears with it.
+
+Each backup also leaves a `db_*.sqlite3` file in `/bw-data`: delete the old ones from time to time.
+
+## Restore
+
+Send the archive to the server, then replace the data **while the container is stopped**:
+
+```bash
+# On your workstation
+scp -i <key-name>.pem vault-backup.tar.gz ubuntu@<elastic-ip>:
+
+# On the server
+sudo docker stop vaultwarden
+sudo rm -f /bw-data/db.sqlite3-wal /bw-data/db.sqlite3-shm
+sudo tar -xzf ~/vault-backup.tar.gz -C /bw-data
+sudo mv /bw-data/db_<date>_<time>.sqlite3 /bw-data/db.sqlite3
+sudo docker start vaultwarden
+```
+
+The old `db.sqlite3-wal` file must be deleted: it belongs to the old database and could damage the restored one.
+
+Check: open the vault with an existing account and look for a recent item. **A backup that was never restored is not a verified backup.**
+
+## References
+
+- [Backing up Vaultwarden (wiki)](https://github.com/dani-garcia/vaultwarden/wiki/Backing-up-your-vault)
+- [EC2 user data: run at first boot (AWS)](https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/user-data.html)
+- [`aws_instance` (Terraform registry)](https://registry.terraform.io/providers/hashicorp/aws/latest/docs/resources/instance)
+
+---
+
+[← Deployment guide](README.en.md) · [Contents](../../README.en.md)
