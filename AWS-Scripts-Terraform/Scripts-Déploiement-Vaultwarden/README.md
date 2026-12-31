@@ -292,6 +292,16 @@ Cette commande :
 * montre ce qui va être créé (VPC, EC2, etc.),
 * enregistre le plan dans le dossier
 
+> [!NOTE]
+> `terraform plan` seul affiche le plan sans l'enregistrer : `terraform apply` en calcule alors un nouveau et demande une confirmation. Pour appliquer exactement le plan relu, enregistrez-le :
+>
+> ```bash
+> terraform plan -out=tfplan
+> terraform apply tfplan
+> ```
+>
+> La deuxième commande ne demande plus de confirmation. Le fichier `tfplan` peut contenir des valeurs sensibles : il est exclu par le `.gitignore`. Référence : [`terraform plan`](https://developer.hashicorp.com/terraform/cli/commands/plan).
+
 ---
 
 **Appliquer le plan et par la suit elle lancer le déploiement**

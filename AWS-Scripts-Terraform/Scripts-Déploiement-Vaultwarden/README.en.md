@@ -296,6 +296,16 @@ This command:
 * shows what will be created (VPC, EC2, etc.),
 * saves the plan in the folder
 
+> [!NOTE]
+> `terraform plan` alone shows the plan without saving it: `terraform apply` then computes a new one and asks for confirmation. To apply exactly the plan you reviewed, save it:
+>
+> ```bash
+> terraform plan -out=tfplan
+> terraform apply tfplan
+> ```
+>
+> The second command no longer asks for confirmation. The `tfplan` file may contain sensitive values: it is excluded by the `.gitignore`. Reference: [`terraform plan`](https://developer.hashicorp.com/terraform/cli/commands/plan).
+
 ---
 
 **Apply the plan, which starts the deployment**
