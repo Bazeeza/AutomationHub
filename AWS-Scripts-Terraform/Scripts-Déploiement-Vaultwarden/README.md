@@ -32,12 +32,16 @@
 | [`main.tf`](main.tf) | Ressources : AMI Ubuntu 22.04, VPC, sous-réseau public, passerelle Internet, table de routage, ACL réseau, groupe de sécurité, instance EC2 (IMDSv2, volume chiffré) avec script d'installation, Elastic IP |
 | [`outputs.tf`](outputs.tf) | Sorties : IP publique (Elastic IP), URL HTTPS, ID de l'instance, commande SSH |
 | [`terraform.tfvars.example`](terraform.tfvars.example) | Exemple de valeurs à copier dans `terraform.tfvars` (fichier exclu du dépôt) |
+| [`OPERATIONS.md`](OPERATIONS.md) | Après le déploiement : effet d'un nouvel `apply`, sauvegarde, restauration, mise à jour, dépannage |
+| [`tests/vaultwarden.tftest.hcl`](tests/vaultwarden.tftest.hcl) | Dix tests du module avec un fournisseur AWS simulé (Terraform 1.7 ou plus récent) |
+| [`tests/Export-BootScript.ps1`](tests/Export-BootScript.ps1) | Extrait le script `user_data` et le Caddyfile de `main.tf` pour que la CI les vérifie |
 
 | Variable | Obligatoire | Défaut | Rôle |
 |---|---|---|---|
 | `aws_region` | Non | `us-east-1` | Région AWS ; le sous-réseau est placé dans la zone `<région>a` |
 | `domain_name` | **Oui** | — | Nom de domaine servi par Caddy, qui doit pointer vers l'Elastic IP |
-| `allowed_ssh_cidr` | **Oui** | — | Seule plage autorisée sur le port 22 (votre adresse en `/32`) ; `0.0.0.0/0` est refusé |
+| `allowed_ssh_cidr` | **Oui** | — | Seule plage autorisée sur le port 22 (votre adresse en `/32`) ; `0.0.0.0/0` est refusé, comme toute plage plus large que `/16` |
+| `signups_allowed` | Non | `true` | Inscriptions ouvertes à tous ; à [fermer](OPERATIONS.md#mettre-à-jour-vaultwarden-ou-fermer-les-inscriptions) une fois les comptes créés |
 | `ssh_key_name` | Non | `null` | Paire de clés EC2 existante ; sans elle, aucune connexion SSH |
 | `instance_type` | Non | `t2.micro` | Taille de l'instance EC2 |
 | `vaultwarden_image` | Non | `vaultwarden/server:1.38.0` | Image Docker épinglée à une version précise |
@@ -48,12 +52,26 @@
 Scripts-Déploiement-Vaultwarden/
 ├── README.md
 ├── README.en.md
+├── OPERATIONS.md
+├── OPERATIONS.en.md
 ├── main.tf
 ├── outputs.tf
 ├── terraform.tfvars.example
 ├── variables.tf
-└── versions.tf
+├── versions.tf
+└── tests/
+    ├── Export-BootScript.ps1
+    └── vaultwarden.tftest.hcl
 ```
+
+### Tester sans compte AWS
+
+```bash
+terraform init -backend=false
+terraform test
+```
+
+Les tests simulent AWS : ils ne créent rien et ne coûtent rien. Ils vérifient les réglages de sécurité, le contenu du script d'installation et le refus des valeurs dangereuses (`0.0.0.0/0`, image `latest`, URL à la place d'un domaine). Ils ne prouvent pas que le serveur démarre : seul un vrai déploiement le montre.
 
 Les raisons de chaque choix de sécurité sont expliquées dans le [README du dépôt](../../README.md#sécurité).
 

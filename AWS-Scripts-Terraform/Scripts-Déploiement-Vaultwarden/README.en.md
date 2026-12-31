@@ -32,12 +32,16 @@
 | [`main.tf`](main.tf) | Resources: Ubuntu 22.04 AMI, VPC, public subnet, Internet Gateway, route table, network ACL, security group, EC2 instance (IMDSv2, encrypted volume) with its installation script, Elastic IP |
 | [`outputs.tf`](outputs.tf) | Outputs: public IP (Elastic IP), HTTPS URL, instance ID, SSH command |
 | [`terraform.tfvars.example`](terraform.tfvars.example) | Example values to copy into `terraform.tfvars` (file excluded from the repository) |
+| [`OPERATIONS.en.md`](OPERATIONS.en.md) | After the deployment: effect of a later `apply`, backup, restore, update, troubleshooting |
+| [`tests/vaultwarden.tftest.hcl`](tests/vaultwarden.tftest.hcl) | Ten tests of the module with a simulated AWS provider (Terraform 1.7 or later) |
+| [`tests/Export-BootScript.ps1`](tests/Export-BootScript.ps1) | Extracts the `user_data` script and the Caddyfile from `main.tf` so that CI can check them |
 
 | Variable | Required | Default | Role |
 |---|---|---|---|
 | `aws_region` | No | `us-east-1` | AWS region; the subnet is placed in the `<region>a` zone |
 | `domain_name` | **Yes** | — | Domain name served by Caddy, which must point to the Elastic IP |
-| `allowed_ssh_cidr` | **Yes** | — | Only range allowed on port 22 (your address as a `/32`); `0.0.0.0/0` is rejected |
+| `allowed_ssh_cidr` | **Yes** | — | Only range allowed on port 22 (your address as a `/32`); `0.0.0.0/0` is rejected, like any range wider than `/16` |
+| `signups_allowed` | No | `true` | Registration open to everyone; [close it](OPERATIONS.en.md#update-vaultwarden-or-close-registration) once the accounts exist |
 | `ssh_key_name` | No | `null` | Existing EC2 key pair; without it, no SSH connection |
 | `instance_type` | No | `t2.micro` | Size of the EC2 instance |
 | `vaultwarden_image` | No | `vaultwarden/server:1.38.0` | Docker image pinned to a precise version |
@@ -48,12 +52,26 @@
 Scripts-Déploiement-Vaultwarden/
 ├── README.md
 ├── README.en.md
+├── OPERATIONS.md
+├── OPERATIONS.en.md
 ├── main.tf
 ├── outputs.tf
 ├── terraform.tfvars.example
 ├── variables.tf
-└── versions.tf
+├── versions.tf
+└── tests/
+    ├── Export-BootScript.ps1
+    └── vaultwarden.tftest.hcl
 ```
+
+### Test without an AWS account
+
+```bash
+terraform init -backend=false
+terraform test
+```
+
+The tests simulate AWS: they create nothing and cost nothing. They check the security settings, the content of the installation script and the refusal of dangerous values (`0.0.0.0/0`, `latest` image, URL instead of a domain). They do not prove that the server starts: only a real deployment shows that.
 
 The reasons for each security choice are explained in the [repository README](../../README.en.md#security).
 
