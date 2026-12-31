@@ -226,6 +226,13 @@ resource "aws_instance" "bitwarden_server" {
     echo "Vaultwarden prêt sur https://${var.domain_name}" > /var/log/vaultwarden.log
     EOF
   )
+
+  # L'AMI est choisie à la création, puis figée : avec most_recent = true, chaque nouvelle
+  # image publiée par Canonical ferait remplacer l'instance au prochain apply, et le volume
+  # racine (delete_on_termination = true) emporterait le coffre.
+  lifecycle {
+    ignore_changes = [ami]
+  }
 }
 
 # Associer l'EIP à l'instance
