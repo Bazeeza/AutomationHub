@@ -20,7 +20,7 @@
 > - `domain_name` and `allowed_ssh_cidr` are required; `allowed_ssh_cidr` rejects `0.0.0.0/0`.
 > - The `bitwarden-sg` security group opens TCP 80 and 443 to everyone, and TCP 22 to `allowed_ssh_cidr` only.
 > - The EC2 instance requires IMDSv2 and encrypts its root volume, which holds `/bw-data`.
-> - The `user_data` installs Docker, runs `vaultwarden/server:1.37.4` on `127.0.0.1:8000` and puts Caddy in front of it over HTTPS.
+> - The `user_data` installs Docker, runs `vaultwarden/server:1.38.0` on `127.0.0.1:8000` and puts Caddy in front of it over HTTPS.
 > - `terraform output` shows `bitwarden_public_ip`, `bitwarden_url`, `instance_id` and `ssh_command`.
 
 ## Folder contents
@@ -32,15 +32,19 @@
 | [`main.tf`](main.tf) | Resources: Ubuntu 22.04 AMI, VPC, public subnet, Internet Gateway, route table, network ACL, security group, EC2 instance (IMDSv2, encrypted volume) with its installation script, Elastic IP |
 | [`outputs.tf`](outputs.tf) | Outputs: public IP (Elastic IP), HTTPS URL, instance ID, SSH command |
 | [`terraform.tfvars.example`](terraform.tfvars.example) | Example values to copy into `terraform.tfvars` (file excluded from the repository) |
+| [`OPERATIONS.en.md`](OPERATIONS.en.md) | After the deployment: effect of a later `apply`, backup, restore, update, troubleshooting |
+| [`tests/vaultwarden.tftest.hcl`](tests/vaultwarden.tftest.hcl) | Ten tests of the module with a simulated AWS provider (Terraform 1.7 or later) |
+| [`tests/Export-BootScript.ps1`](tests/Export-BootScript.ps1) | Extracts the `user_data` script and the Caddyfile from `main.tf` so that CI can check them |
 
 | Variable | Required | Default | Role |
 |---|---|---|---|
 | `aws_region` | No | `us-east-1` | AWS region; the subnet is placed in the `<region>a` zone |
 | `domain_name` | **Yes** | — | Domain name served by Caddy, which must point to the Elastic IP |
-| `allowed_ssh_cidr` | **Yes** | — | Only range allowed on port 22 (your address as a `/32`); `0.0.0.0/0` is rejected |
+| `allowed_ssh_cidr` | **Yes** | — | Only range allowed on port 22 (your address as a `/32`); `0.0.0.0/0` is rejected, like any range wider than `/16` |
+| `signups_allowed` | No | `true` | Registration open to everyone; [close it](OPERATIONS.en.md#update-vaultwarden-or-close-registration) once the accounts exist |
 | `ssh_key_name` | No | `null` | Existing EC2 key pair; without it, no SSH connection |
 | `instance_type` | No | `t2.micro` | Size of the EC2 instance |
-| `vaultwarden_image` | No | `vaultwarden/server:1.37.4` | Docker image pinned to a precise version |
+| `vaultwarden_image` | No | `vaultwarden/server:1.38.0` | Docker image pinned to a precise version |
 
 ### Folder structure
 
@@ -48,12 +52,26 @@
 Scripts-Déploiement-Vaultwarden/
 ├── README.md
 ├── README.en.md
+├── OPERATIONS.md
+├── OPERATIONS.en.md
 ├── main.tf
 ├── outputs.tf
 ├── terraform.tfvars.example
 ├── variables.tf
-└── versions.tf
+├── versions.tf
+└── tests/
+    ├── Export-BootScript.ps1
+    └── vaultwarden.tftest.hcl
 ```
+
+### Test without an AWS account
+
+```bash
+terraform init -backend=false
+terraform test
+```
+
+The tests simulate AWS: they create nothing and cost nothing. They check the security settings, the content of the installation script and the refusal of dangerous values (`0.0.0.0/0`, `latest` image, URL instead of a domain). They do not prove that the server starts: only a real deployment shows that.
 
 The reasons for each security choice are explained in the [repository README](../../README.en.md#security).
 
@@ -212,6 +230,19 @@ Default region name= ********************
 ---
 ![Capture 51](https://i.postimg.cc/jdmccLYt/Screenshot-2025-11-18-at-7-19-18-PM.png)
 ---
+
+> [!IMPORTANT]
+> The block above shows the values to provide, not the syntax of the file. The AWS CLI and Terraform only read these key names, under a profile in square brackets:
+>
+> ```ini
+> [default]
+> aws_access_key_id = ***************
+> aws_secret_access_key = ***************
+> aws_session_token = ***************
+> ```
+>
+> The `aws_session_token` line is only needed with temporary credentials, which expire: an `ExpiredToken` error means they must be copied again. The region does not go in this file: the module uses its own `aws_region` variable. Check: `aws sts get-caller-identity`. Reference: [AWS CLI configuration files](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html).
+
 - The AWS credential information is found in this section of your AWS account
 ----
 ![Capture 7](https://i.postimg.cc/Nft3QJPC/Screenshot-2025-11-18-at-6-22-23-PM.png)
@@ -263,6 +294,9 @@ cp terraform.tfvars.example terraform.tfvars
 nano terraform.tfvars
 ```
 
+> [!TIP]
+> Choose `ssh_key_name` **before** the first `apply`. AWS installs the key when the instance is created: adding it later replaces the server, and so deletes the vault. Without a key, the backup and the update described in [Operating the Vaultwarden server](OPERATIONS.en.md) are not possible.
+
 **Initialize Terraform**: this command downloads the plugins (the AWS provider and everything else needed) and prepares the folder.
 ```
 terraform init
@@ -282,6 +316,16 @@ This command:
 * reads the Terraform scripts in the folder,
 * shows what will be created (VPC, EC2, etc.),
 * saves the plan in the folder
+
+> [!NOTE]
+> `terraform plan` alone shows the plan without saving it: `terraform apply` then computes a new one and asks for confirmation. To apply exactly the plan you reviewed, save it:
+>
+> ```bash
+> terraform plan -out=tfplan
+> terraform apply tfplan
+> ```
+>
+> The second command no longer asks for confirmation. The `tfplan` file may contain sensitive values: it is excluded by the `.gitignore`. Reference: [`terraform plan`](https://developer.hashicorp.com/terraform/cli/commands/plan).
 
 ---
 
@@ -384,5 +428,8 @@ terraform destroy
 ----
 ![Capture 55](https://i.postimg.cc/VktRVmzT/Screenshot-2025-11-18-at-8-14-23-PM.png)
 -----
+
+> [!IMPORTANT]
+> Once your accounts exist, [close registration](OPERATIONS.en.md#update-vaultwarden-or-close-registration): by default, anyone who reaches the page can register. What comes next (backup, restore, update, troubleshooting) is in [Operating the Vaultwarden server](OPERATIONS.en.md).
 
 [← Previous: AWS-Scripts-Terraform](../README.en.md) · [Contents](../../README.en.md) · [Next: Scripts-Déploiement-MMA →](../Scripts-Déploiement-MMA/README.en.md)

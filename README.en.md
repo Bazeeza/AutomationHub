@@ -82,7 +82,8 @@ AutomationHub/
 ├── .github/workflows/
 │   ├── links.yml                       # CI: relative links of the Markdown files
 │   ├── personal-data.yml               # CI: no personal e-mail address, no mesh VPN address
-│   └── terraform.yml                   # CI: terraform fmt -check, init, validate
+│   └── terraform.yml                   # CI: fmt, validate, test, boot script, Caddyfile
+├── .gitattributes                      # LF line endings for the files read by Linux
 ├── .gitignore                          # Excludes *.tfstate, *.tfvars, .terraform/
 ├── README.md                           # French version
 ├── README.en.md                        # English version (this file)
@@ -95,6 +96,9 @@ AutomationHub/
 │   └── Scripts-Déploiement-Vaultwarden/
 │       ├── README.md                   # Step-by-step lab guide (French)
 │       ├── README.en.md                # Step-by-step lab guide (English)
+│       ├── OPERATIONS.md               # Backup, update, troubleshooting (French)
+│       ├── OPERATIONS.en.md            # Backup, update, troubleshooting (English)
+│       ├── tests/                      # Terraform tests and boot script extraction
 │       ├── main.tf                     # VPC, subnet, SG, EC2 + user_data, Elastic IP
 │       ├── outputs.tf                  # Public IP, URL, instance ID, SSH command
 │       ├── terraform.tfvars.example    # Example values to copy
@@ -211,7 +215,11 @@ Security choices applied in [`main.tf`](AWS-Scripts-Terraform/Scripts-Déploieme
 | **Hop limit = 1** | `http_put_response_hop_limit = 1` | The IMDSv2 token does not cross the Docker network bridge: the Vaultwarden container, which does not need it, cannot query the metadata. |
 | **Encrypted volume** | `root_block_device { encrypted = true }` | The disk holds `/bw-data`, the database of the password vault. It is encrypted at rest with the AWS managed key (`aws/ebs`), and so are its snapshots. |
 | **Container on localhost only** | `-p 127.0.0.1:8000:8000` | Vaultwarden only listens on the loopback: only Caddy, on the same instance, can reach it. Docker writes its own iptables rules and bypasses UFW, which is why the port must not be published on every interface. |
-| **Pinned image** | `vaultwarden_image = "vaultwarden/server:1.37.4"` | With `:latest`, two deployments of the same code can install different versions. A fixed version makes the deployment reproducible; an update becomes a deliberate, traceable change. |
+| **Pinned image** | `vaultwarden_image = "vaultwarden/server:1.38.0"` | With `:latest`, two deployments of the same code can install different versions. A fixed version makes the deployment reproducible; an update becomes a deliberate, traceable change. |
+| **Frozen AMI** | `ignore_changes = [ami]` | The configuration looks for the latest Ubuntu image. Without this line, every new Canonical image would replace the instance at the next `apply`, along with the volume that holds the vault. |
+| **Real client address** | `header_up X-Real-IP {remote_host}` | Vaultwarden limits login attempts per IP address. Behind Caddy, it would see the same address for everyone: an attacker could block every user, and the log would be useless. |
+| **Checked values** | `validation` blocks of `variables.tf` | An SSH range that is too wide, a badly written domain or a `latest` image is refused before any resource is created. |
+| **Registration** | `signups_allowed` | Open by default to create the first account. To be closed afterwards: see [Operating the server](AWS-Scripts-Terraform/Scripts-Déploiement-Vaultwarden/OPERATIONS.en.md#update-vaultwarden-or-close-registration). |
 | **Optional SSH key** | `key_name = var.ssh_key_name` | By default (`null`), no key is installed and no SSH connection is possible: the attack surface stays minimal until the instance needs administration. |
 
 > [!NOTE]

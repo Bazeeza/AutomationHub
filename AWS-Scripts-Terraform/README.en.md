@@ -39,11 +39,14 @@ AWS-Scripts-Terraform/
 └── Scripts-Déploiement-Vaultwarden/
     ├── README.md
     ├── README.en.md
+    ├── OPERATIONS.md
+    ├── OPERATIONS.en.md
     ├── main.tf
     ├── outputs.tf
     ├── terraform.tfvars.example
     ├── variables.tf
-    └── versions.tf
+    ├── versions.tf
+    └── tests/
 ```
 
 ## Deployment workflow

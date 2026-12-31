@@ -201,6 +201,8 @@ resource "aws_instance" "bitwarden_server" {
       --restart unless-stopped \
       -v /bw-data/:/data/ \
       -e ROCKET_PORT=8000 \
+      -e DOMAIN=https://${var.domain_name} \
+      -e SIGNUPS_ALLOWED=${var.signups_allowed} \
       -p 127.0.0.1:8000:8000 \
       ${var.vaultwarden_image}
     # Caddy pour HTTPS auto
@@ -215,7 +217,11 @@ resource "aws_instance" "bitwarden_server" {
         redir https://{host}{uri}
     }
     ${var.domain_name} {
-        reverse_proxy localhost:8000
+        # X-Real-IP : sans cet en-tête, Vaultwarden voit la même adresse (celle du pont Docker)
+        # pour tout le monde, dans son journal comme dans sa limite de tentatives de connexion
+        reverse_proxy localhost:8000 {
+            header_up X-Real-IP {remote_host}
+        }
         tls {
             on_demand
         }
@@ -226,6 +232,13 @@ resource "aws_instance" "bitwarden_server" {
     echo "Vaultwarden prêt sur https://${var.domain_name}" > /var/log/vaultwarden.log
     EOF
   )
+
+  # L'AMI est choisie à la création, puis figée : avec most_recent = true, chaque nouvelle
+  # image publiée par Canonical ferait remplacer l'instance au prochain apply, et le volume
+  # racine (delete_on_termination = true) emporterait le coffre.
+  lifecycle {
+    ignore_changes = [ami]
+  }
 }
 
 # Associer l'EIP à l'instance
