@@ -212,6 +212,19 @@ Default region name= ********************
 ---
 ![Capture 51](https://i.postimg.cc/jdmccLYt/Screenshot-2025-11-18-at-7-19-18-PM.png)
 ---
+
+> [!IMPORTANT]
+> The block above shows the values to provide, not the syntax of the file. The AWS CLI and Terraform only read these key names, under a profile in square brackets:
+>
+> ```ini
+> [default]
+> aws_access_key_id = ***************
+> aws_secret_access_key = ***************
+> aws_session_token = ***************
+> ```
+>
+> The `aws_session_token` line is only needed with temporary credentials, which expire: an `ExpiredToken` error means they must be copied again. The region does not go in this file: the module uses its own `aws_region` variable. Check: `aws sts get-caller-identity`. Reference: [AWS CLI configuration files](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html).
+
 - The AWS credential information is found in this section of your AWS account
 ----
 ![Capture 7](https://i.postimg.cc/Nft3QJPC/Screenshot-2025-11-18-at-6-22-23-PM.png)
