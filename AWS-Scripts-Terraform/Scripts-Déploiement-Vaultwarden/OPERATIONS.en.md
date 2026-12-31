@@ -25,7 +25,8 @@ The `user_data` script runs **only once**, at the first boot of the instance. Ch
 | `allowed_ssh_cidr` | Replaces the SSH rule of the security group | None |
 | `instance_type` | Stops then starts the instance | Short outage |
 | `vaultwarden_image`, `signups_allowed`, `domain_name` | Stops then starts the instance | Short outage, **but the old value stays active** |
-| `ssh_key_name`, `aws_region` | **Replaces the instance** | **Vault lost** without a backup |
+| `ssh_key_name` | **Replaces the instance** | **Vault lost** without a backup |
+| `aws_region` | Creates everything in the new region; the old server leaves the Terraform state | Empty vault, and **the old server is still billed**: run `terraform destroy` before changing region |
 
 A new Ubuntu image does not replace the instance: `main.tf` ignores this change (`ignore_changes = [ami]`). Ubuntu updates are therefore done on the server, with `apt`.
 

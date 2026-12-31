@@ -25,7 +25,8 @@ Le script `user_data` s'exécute **une seule fois**, au premier démarrage de l'
 | `allowed_ssh_cidr` | Remplace la règle SSH du groupe de sécurité | Aucun |
 | `instance_type` | Arrête puis redémarre l'instance | Courte coupure |
 | `vaultwarden_image`, `signups_allowed`, `domain_name` | Arrête puis redémarre l'instance | Courte coupure, **mais l'ancienne valeur reste active** |
-| `ssh_key_name`, `aws_region` | **Remplace l'instance** | **Coffre perdu** sans sauvegarde |
+| `ssh_key_name` | **Remplace l'instance** | **Coffre perdu** sans sauvegarde |
+| `aws_region` | Crée tout dans la nouvelle région ; l'ancien serveur sort de l'état Terraform | Coffre vide, et **l'ancien serveur reste facturé** : faites `terraform destroy` avant de changer de région |
 
 Une nouvelle image Ubuntu ne remplace pas l'instance : `main.tf` ignore ce changement (`ignore_changes = [ami]`). Les mises à jour d'Ubuntu se font donc sur le serveur, avec `apt`.
 
